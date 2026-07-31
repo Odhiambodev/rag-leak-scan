@@ -59,6 +59,10 @@ name: RAG Leak Scan
 on:
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   scan:
     runs-on: ubuntu-latest

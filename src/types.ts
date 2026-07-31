@@ -2,6 +2,7 @@ export type Severity = "high" | "medium";
 
 export type Finding = {
   severity: Severity;
+  check: "multi-tenant-bleed" | "embedding-sensitive-data";
   filePath: string;
   line: number;
   title: string;

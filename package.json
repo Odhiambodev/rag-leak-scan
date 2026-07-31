@@ -1,6 +1,6 @@
 {
   "name": "rag-leak-scan",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "CLI scanner for high-risk RAG data-leakage patterns.",
   "type": "module",
   "bin": {
@@ -20,5 +20,11 @@
   "license": "MIT",
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "tree-sitter-javascript": "^0.25.0",
+    "tree-sitter-python": "^0.25.0",
+    "tree-sitter-typescript": "^0.23.2",
+    "web-tree-sitter": "^0.26.11"
   }
 }

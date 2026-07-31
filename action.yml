@@ -1,0 +1,68 @@
+name: "RAG Leak Scan"
+description: "Scan RAG code for tenant-bleed vector queries and sensitive data flowing into embeddings."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Check out repository
+      uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - name: Install scanner from action checkout
+      shell: bash
+      run: npm install -g "$GITHUB_ACTION_PATH"
+
+    - name: Run scanner
+      id: scan
+      shell: bash
+      run: |
+        set +e
+        npx rag-leak-scan . --format json > rag-leak-scan.json
+        status=$?
+        {
+          echo "exit_code=$status"
+          echo "json_path=rag-leak-scan.json"
+        } >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Comment on pull request
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('${{ steps.scan.outputs.json_path }}', 'utf8'));
+          const groups = { high: [], medium: [] };
+          for (const finding of report.findings) {
+            groups[finding.severity]?.push(finding);
+          }
+
+          const lines = ['## RAG Leak Scan'];
+          if (report.findings.length === 0) {
+            lines.push('', 'No RAG data-leakage findings detected.');
+          } else {
+            for (const severity of ['high', 'medium']) {
+              const findings = groups[severity];
+              if (!findings.length) continue;
+              lines.push('', `### ${severity.toUpperCase()} (${findings.length})`);
+              for (const finding of findings) {
+                lines.push(`- \`${finding.file}:${finding.line}\` - ${finding.message}`);
+                lines.push(`  Fix: ${finding.fix}`);
+              }
+            }
+          }
+
+          await github.rest.issues.createComment({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number,
+            body: lines.join('\n')
+          });
+
+    - name: Fail on high severity findings
+      shell: bash
+      run: exit "${{ steps.scan.outputs.exit_code }}"

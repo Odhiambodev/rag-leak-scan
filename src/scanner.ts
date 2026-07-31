@@ -2,13 +2,22 @@ import { collectSourceFiles } from "./files.js";
 import { scanEmbeddingLeaks } from "./secrets.js";
 import { scanVectorFilters } from "./vectorFilters.js";
 import { Finding } from "./types.js";
+import { parseSourceFile } from "./ast.js";
 
 export async function scanPath(targetPath: string): Promise<Finding[]> {
   const files = await collectSourceFiles(targetPath);
-  const findings = files.flatMap((file) => [
-    ...scanVectorFilters(file),
-    ...scanEmbeddingLeaks(file)
-  ]);
+  const findings: Finding[] = [];
+
+  for (const file of files) {
+    const { parser, tree } = await parseSourceFile(file);
+    try {
+      findings.push(...scanVectorFilters(file, tree.rootNode));
+      findings.push(...scanEmbeddingLeaks(file, tree.rootNode));
+    } finally {
+      tree.delete();
+      parser.delete();
+    }
+  }
 
   return findings.sort((a, b) => {
     const severityOrder = severityRank(a.severity) - severityRank(b.severity);

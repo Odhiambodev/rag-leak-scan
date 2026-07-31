@@ -20,6 +20,12 @@ Run locally:
 npx rag-leak-scan .
 ```
 
+JSON output for CI integrations:
+
+```bash
+npx rag-leak-scan . --format json
+```
+
 ## Example Finding
 
 ```text
@@ -43,9 +49,28 @@ Recognized patterns include Pinecone and Chroma `.query(...)`, Qdrant `.search(.
 
 Flags embedding calls near hardcoded secret or PII patterns, including OpenAI-style keys, AWS keys, private-key headers, password/API-key literals, high-entropy tokens, email addresses, phone-shaped values, and SSN-shaped values. Snippets are redacted before display.
 
+## GitHub Action
+
+Use this repository as a composite action from a workflow:
+
+```yaml
+name: RAG Leak Scan
+
+on:
+  pull_request:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Odhiambodev/rag-leak-scan@main
+```
+
+The action posts a pull request comment with grouped findings and fails the check when the CLI exits non-zero.
+
 ## Current Implementation Note
 
-The v0 scanner currently uses conservative lexical call-expression windows around known RAG APIs so it can run as a small dependency-free CLI while the AST layer is hardened. The next implementation step is replacing those windows with `tree-sitter`, `tree-sitter-javascript`, `tree-sitter-typescript`, and `tree-sitter-python` call-expression traversal.
+The v0.1 scanner parses JavaScript, TypeScript, and Python with `web-tree-sitter` plus Tree-sitter WASM grammars. It walks real call-expression nodes, resolves member/attribute callees, inspects object/dict arguments for tenant filters, and traces embedding inputs through prior sibling assignments in the same block.
 
 ## Non-Goals
 

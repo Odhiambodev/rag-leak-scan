@@ -26,3 +26,24 @@ export function formatFindings(findings) {
 
   return output.join("\n").trimEnd();
 }
+
+export function formatJson(findings) {
+  const high = findings.filter((finding) => finding.severity === "high").length;
+  const medium = findings.filter((finding) => finding.severity === "medium").length;
+
+  return JSON.stringify({
+    findings: findings.map((finding) => ({
+      severity: finding.severity,
+      check: finding.check,
+      file: finding.filePath,
+      line: finding.line,
+      message: finding.title,
+      fix: finding.suggestion
+    })),
+    summary: {
+      high,
+      medium,
+      exitCode: high > 0 ? 1 : 0
+    }
+  }, null, 2);
+}

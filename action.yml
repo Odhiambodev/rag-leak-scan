@@ -1,6 +1,12 @@
 name: "RAG Leak Scan"
 description: "Scan RAG code for tenant-bleed vector queries and sensitive data flowing into embeddings."
 
+inputs:
+  path:
+    description: "Path to scan."
+    required: false
+    default: "."
+
 runs:
   using: "composite"
   steps:
@@ -21,7 +27,7 @@ runs:
       shell: bash
       run: |
         set +e
-        npx rag-leak-scan . --format json > rag-leak-scan.json
+        npx rag-leak-scan "${{ inputs.path }}" --format json > rag-leak-scan.json
         status=$?
         {
           echo "exit_code=$status"

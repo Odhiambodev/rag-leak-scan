@@ -72,6 +72,18 @@ jobs:
 
 The action posts a pull request comment with grouped findings and fails the check when the CLI exits non-zero.
 
+To scan a specific directory:
+
+```yaml
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Odhiambodev/rag-leak-scan@main
+        with:
+          path: src
+```
+
 ## Current Implementation Note
 
 The v0.1 scanner parses JavaScript, TypeScript, and Python with `web-tree-sitter` plus Tree-sitter WASM grammars. It walks real call-expression nodes, resolves member/attribute callees, inspects object/dict arguments for tenant filters, and traces embedding inputs through prior sibling assignments in the same block.

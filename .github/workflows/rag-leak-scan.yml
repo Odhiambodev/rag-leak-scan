@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: Odhiambodev/rag-leak-scan@main
         with:
-          path: src
+          path: tests/fixtures/bad-js
